@@ -964,6 +964,38 @@ describe('report layout', () => {
     await page.close();
   });
 
+  it('opens the next report in the view mode used last', async () => {
+    const { page, errors } = await open('light');
+
+    await page.locator('#tiles .tile').first().click();
+    await page.waitForTimeout(150);
+    await page.locator('#modes button[data-mode="side"]').click();
+    await page.waitForTimeout(150);
+
+    // Away and back on the bare address, as a new run's report is opened.
+    const bare = page.url().replace(/#.*$/, '');
+    await page.goto('about:blank');
+    await page.goto(bare);
+    await page.waitForTimeout(200);
+    await page.locator('#tiles .tile').first().click();
+    await page.waitForTimeout(150);
+
+    assert.deepEqual(errors, []);
+    assert.equal(
+      await page.locator('#modes button.is-active').getAttribute('data-mode'),
+      'side',
+      'the mode it was last read in'
+    );
+
+    // The address still wins over what was remembered.
+    await page.goto('about:blank');
+    await page.goto(bare + '#mode=onion');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('#modes button.is-active').getAttribute('data-mode'), 'onion');
+
+    await page.close();
+  });
+
   it('marks where the page differs on the minimap', async () => {
     const { page } = await open('light');
     await page.locator('#tiles > .tile').first().click();

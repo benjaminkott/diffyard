@@ -85,6 +85,12 @@ Only what differs from the plain view is written, so an untouched report has a
 bare address. An address naming a filter this report does not offer falls back
 to *All* rather than showing an empty list with no control saying why.
 
+The view mode is also remembered by the browser: a report opened without a
+mode in its address — the next run's, a new tab — opens in the one used last,
+so whoever reads side by side does not have to pick it again for every report.
+A mode in the address still wins. Comparisons and smoke tests remember theirs
+separately, and where the browser refuses storage, nothing is remembered.
+
 ## What the run was told to do
 
 A number nobody can trace back to the settings that produced it is not a

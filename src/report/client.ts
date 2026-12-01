@@ -1554,6 +1554,7 @@ export const SCRIPT = `
     document.querySelectorAll('#modes button').forEach((other) =>
       other.classList.toggle('is-active', other === button)
     );
+    rememberMode(state.mode);
     writeView();
     render();
   });
@@ -1577,9 +1578,49 @@ export const SCRIPT = `
    */
   const DEFAULTS = { open: '', mode: 'diff', filter: 'all', kind: 'any', sort: 'diff', group: '1', q: '' };
 
+  /**
+   * The view mode is the one control that is a habit rather than a question
+   * about this run: whoever reads side by side reads every report side by
+   * side. So it is also kept in storage, and a report opened without a mode
+   * in its address -- a new run, a new tab -- opens in the last one used.
+   * The address still wins, so a link that names a mode shows that mode.
+   *
+   * A smoke report offers other modes than a comparison, so each kind keeps
+   * its own. Storage may be refused -- a file:// URL in some browsers, a
+   * private window -- and then the mode is simply not remembered.
+   */
+  function modeKey() {
+    return 'diffyard.mode.' + (smoke() ? 'smoke' : 'compare');
+  }
+
+  function offersMode(mode) {
+    return Array.prototype.some.call(
+      document.querySelectorAll('#modes button[data-mode]'),
+      (button) => button.dataset.mode === mode
+    );
+  }
+
+  function rememberedMode() {
+    try {
+      const mode = localStorage.getItem(modeKey());
+      if (mode && offersMode(mode)) return mode;
+    } catch (error) {
+      // Storage refused; fall through to the plain default.
+    }
+    return DEFAULTS.mode;
+  }
+
+  function rememberMode(mode) {
+    try {
+      localStorage.setItem(modeKey(), mode);
+    } catch (error) {
+      // Storage refused; the address still carries the mode for this report.
+    }
+  }
+
   function readView() {
     const raw = location.hash.replace(/^#/, '');
-    const view = Object.assign({}, DEFAULTS);
+    const view = Object.assign({}, DEFAULTS, { mode: rememberedMode() });
     if (!raw) return view;
 
     // A hash from before the view was addressable is a scenario name.
@@ -1662,7 +1703,9 @@ export const SCRIPT = `
     state.sort = view.sort;
     state.grouped = view.group !== '0';
     state.query = view.q;
-    state.mode = view.mode;
+    // A mode this report does not offer -- a comparison's address opened on
+    // a smoke report -- would leave the detail view drawing nothing.
+    state.mode = offersMode(view.mode) ? view.mode : DEFAULTS.mode;
 
     syncControls();
     buildOverview();
